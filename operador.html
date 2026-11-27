@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Operador · Bingo DataGlobal</title>
+<style>
+@font-face { font-family: 'Bowlby One'; src: url('fonts/bowlby-one-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Figtree'; font-weight: 500; src: url('fonts/figtree-latin-500-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Figtree'; font-weight: 700; src: url('fonts/figtree-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Figtree'; font-weight: 800; src: url('fonts/figtree-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+:root { --b: #1B6FB5; --i: #D62839; --n: #F2B807; --g: #1E9E5A; --o: #E8661C; --ground: #15110C; --panel: #221c15; --line: #3a3127; --text: #f7f1e8; --muted: #b3a898; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 500 15px/1.45 Figtree, system-ui, sans-serif; padding: 24px 16px 40px; }
+button { font: inherit; cursor: pointer; border: 0; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.logo { font: 400 30px/1 'Bowlby One'; }
+.logo span:nth-child(1) { color: var(--b); } .logo span:nth-child(2) { color: var(--i); } .logo span:nth-child(3) { color: var(--n); } .logo span:nth-child(4) { color: var(--g); } .logo span:nth-child(5) { color: var(--o); }
+header p { margin: 0; color: var(--muted); }
+.cols { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.panel + .panel { margin-top: 18px; }
+h2 { font: 800 17px/1.2 Figtree; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+.qr { background: #fff; border-radius: 12px; padding: 12px; display: grid; place-items: center; }
+.qr img { width: 100%; max-width: 260px; image-rendering: pixelated; }
+.url { word-break: break-all; font: 700 14px Figtree; color: var(--n); margin-top: 10px; text-align: center; }
+.row { display: flex; gap: 10px; }
+.input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--ground); color: var(--text); font: 400 22px 'Bowlby One'; letter-spacing: .16em; text-transform: uppercase; outline: none; }
+.input:focus { border-color: var(--n); }
+.btn { padding: 12px 16px; border-radius: 12px; background: var(--n); color: var(--ground); font: 800 15px Figtree; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 700; }
+.err { color: #ff8a80; min-height: 20px; margin: 8px 0 0; font-size: 14px; }
+
+/* card under review */
+.review { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: center; margin-top: 14px; }
+@media (max-width: 560px) { .review { grid-template-columns: 1fr; } }
+.card { background: #fff; border-radius: 14px; padding: 8px; }
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.head { aspect-ratio: 1 / .78; border-radius: 8px; display: grid; place-items: center; color: #fff; font: 400 22px/1 'Bowlby One'; }
+.cell { aspect-ratio: 1; border-radius: 8px; background: #f4efe6; color: #8d857a; font: 800 20px/1 Figtree; display: grid; place-items: center; }
+.cell.hit { background: var(--g); color: #fff; }
+.cell.free { background: var(--n); color: var(--ground); font: 400 10px 'Bowlby One'; }
+.verdict { font: 800 22px/1.25 Figtree; }
+.verdict small { display: block; font: 500 14px/1.45 Figtree; color: var(--muted); margin-top: 6px; }
+
+/* board */
+.board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.board { display: grid; grid-template-columns: 34px repeat(15, 1fr); gap: 5px; }
+.letter { display: grid; place-items: center; font: 400 18px 'Bowlby One'; border-radius: 8px; color: #fff; }
+.num { aspect-ratio: 1; border-radius: 8px; background: var(--ground); border: 1px solid var(--line); color: var(--muted); font: 800 14px Figtree; padding: 0; }
+.num.on { background: var(--c); border-color: var(--c); color: #fff; }
+.num.on.dark { color: var(--ground); }
+@media (max-width: 640px) { .board { grid-template-columns: 26px repeat(15, 1fr); gap: 3px; } .num { font-size: 11px; border-radius: 5px; } }
+.count { color: var(--muted); font-size: 14px; }
+.count b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+    <p>Panel del operador · cartones en el celular</p>
+  </header>
+
+  <div class="cols">
+    <aside>
+      <div class="panel">
+        <h2>Que escaneen este código</h2>
+        <p class="sub">Cada persona abre su cartón en el celular. Proyéctalo o imprímelo.</p>
+        <div class="qr" id="qr"></div>
+        <div class="url" id="url"></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="panel">
+        <h2>Revisar un cartón</h2>
+        <p class="sub">Cuando alguien cante bingo, escribe el código que le sale en el celular.</p>
+        <form class="row" id="check-form" autocomplete="off">
+          <input class="input" id="code" maxlength="5" placeholder="ABCDE" aria-label="Código del cartón">
+          <button class="btn" type="submit">Revisar</button>
+        </form>
+        <p class="err" id="err" role="alert"></p>
+        <div class="review" id="review" hidden>
+          <div class="card"><div class="grid" id="card"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="board-head">
+          <div>
+            <h2>Balotas que han salido</h2>
+            <p class="sub" style="margin:0">Márcalas aquí para revisar cartones. Se pintan en verde en el cartón.</p>
+          </div>
+          <div class="row" style="align-items:center">
+            <span class="count" id="count"></span>
+            <button class="btn ghost" id="reset">Juego nuevo</button>
+          </div>
+        </div>
+        <div class="board" id="board"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="qrcode.js"></script>
+<script src="carton.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const COLORS = ['var(--b)', 'var(--i)', 'var(--n)', 'var(--g)', 'var(--o)'];
+const KEY = 'bingo-dg-operador';
+let drawn = new Set();
+let current = null;
+try { drawn = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
+const saveDrawn = () => { try { localStorage.setItem(KEY, JSON.stringify([...drawn])); } catch {} };
+
+// QR to the player page (same folder as this page)
+const playerUrl = new URL('./', location.href).href;
+$('#url').textContent = playerUrl.replace(/^https?:\/\//, '');
+const qr = qrcode(0, 'M');
+qr.addData(playerUrl);
+qr.make();
+$('#qr').innerHTML = qr.createImgTag(8, 8, 'Código QR para abrir el cartón');
+
+function renderBoard() {
+  const board = $('#board');
+  board.innerHTML = '';
+  Carton.LETTERS.forEach((l, c) => {
+    const h = document.createElement('div');
+    h.className = 'letter'; h.textContent = l; h.style.background = COLORS[c];
+    if (c === 2) h.style.color = 'var(--ground)';
+    board.appendChild(h);
+    for (let k = 1; k <= 15; k++) {
+      const n = c * 15 + k;
+      const b = document.createElement('button');
+      b.className = 'num' + (drawn.has(n) ? ' on' : '') + (c === 2 ? ' dark' : '');
+      b.style.setProperty('--c', COLORS[c]);
+      b.textContent = n;
+      b.setAttribute('aria-pressed', drawn.has(n));
+      b.addEventListener('click', () => {
+        drawn.has(n) ? drawn.delete(n) : drawn.add(n);
+        saveDrawn(); renderBoard(); renderCard();
+      });
+      board.appendChild(b);
+    }
+  });
+  $('#count').innerHTML = `<b>${drawn.size}</b> de 75`;
+}
+
+function renderCard() {
+  if (!current) return;
+  const cols = Carton.cardFromCode(current);
+  const grid = $('#card');
+  grid.innerHTML = '';
+  Carton.LETTERS.forEach((l, c) => {
+    const h = document.createElement('div');
+    h.className = 'head'; h.textContent = l; h.style.background = COLORS[c];
+    if (c === 2) h.style.color = 'var(--ground)';
+    grid.appendChild(h);
+  });
+  let hits = 0;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    const n = cols[c][r];
+    const d = document.createElement('div');
+    if (!n) { d.className = 'cell free'; d.textContent = 'LIBRE'; }
+    else { const hit = drawn.has(n); hits += hit; d.className = 'cell' + (hit ? ' hit' : ''); d.textContent = n; }
+    grid.appendChild(d);
+  }
+  const full = hits === 24;
+  $('#verdict').innerHTML = `Cartón ${current}<br>${hits} de 24 números ya salieron`
+    + `<small>${full ? 'Cartón lleno: todos sus números ya salieron.' : 'En verde los números que ya salieron. Revisa que formen la figura del juego.'}</small>`;
+  $('#review').hidden = false;
+}
+
+$('#check-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = Carton.normalize($('#code').value);
+  $('#code').value = code;
+  if (!Carton.isValid(code)) { $('#err').textContent = 'El código tiene 5 letras o números. Revísalo en el celular.'; return; }
+  $('#err').textContent = '';
+  current = code;
+  renderCard();
+});
+
+$('#reset').addEventListener('click', () => {
+  if (!confirm('¿Empezar un juego nuevo? Se borran las balotas marcadas.')) return;
+  drawn.clear(); saveDrawn(); renderBoard(); renderCard();
+});
+
+renderBoard();
+</script>
+</body>
+</html>

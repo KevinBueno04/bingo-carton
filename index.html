@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15110C">
+<title>Mi cartón · Bingo DataGlobal</title>
+<style>
+@font-face { font-family: 'Bowlby One'; src: url('fonts/bowlby-one-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Figtree'; font-weight: 500; src: url('fonts/figtree-latin-500-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Figtree'; font-weight: 700; src: url('fonts/figtree-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Figtree'; font-weight: 800; src: url('fonts/figtree-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+:root {
+  --b: #1B6FB5; --i: #D62839; --n: #F2B807; --g: #1E9E5A; --o: #E8661C;
+  --ground: #15110C; --panel: #221c15; --line: #3a3127; --text: #f7f1e8; --muted: #b3a898;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--ground); color: var(--text); font: 500 16px/1.4 Figtree, system-ui, sans-serif; }
+body { padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); touch-action: manipulation; }
+button { font: inherit; cursor: pointer; border: 0; }
+[hidden] { display: none !important; }
+.wrap { max-width: 460px; margin: 0 auto; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.logo { font: 400 26px/1 'Bowlby One'; letter-spacing: .02em; }
+.logo span:nth-child(1) { color: var(--b); } .logo span:nth-child(2) { color: var(--i); } .logo span:nth-child(3) { color: var(--n); } .logo span:nth-child(4) { color: var(--g); } .logo span:nth-child(5) { color: var(--o); }
+.who { text-align: right; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.who b { display: block; color: var(--text); font-size: 15px; }
+.menu-btn { background: var(--panel); color: var(--text); border: 1px solid var(--line); width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+
+/* join */
+.join { margin-top: 12vh; text-align: center; }
+.join h1 { font: 800 28px/1.15 Figtree; margin: 18px 0 8px; }
+.join p { color: var(--muted); margin: 0 0 24px; }
+.input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 700 18px Figtree; text-align: center; outline: none; }
+.input:focus { border-color: var(--n); }
+.btn { width: 100%; padding: 16px; border-radius: 14px; background: var(--n); color: var(--ground); font: 800 18px Figtree; margin-top: 12px; }
+.btn.ghost { background: var(--panel); color: var(--text); border: 1px solid var(--line); font-weight: 700; }
+
+/* card */
+.card { background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.head { aspect-ratio: 1 / .78; border-radius: 10px; display: grid; place-items: center; color: #fff; font: 400 clamp(24px, 8vw, 36px)/1 'Bowlby One'; }
+.cell { aspect-ratio: 1; border-radius: 10px; background: #f4efe6; color: var(--ground); font: 800 clamp(22px, 7.4vw, 32px)/1 Figtree; display: grid; place-items: center; position: relative; user-select: none; transition: transform .08s; }
+.cell:active { transform: scale(.94); }
+.cell.on::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; background: var(--dab, var(--i)); opacity: .9; animation: dab .18s ease-out; }
+.cell.on span { position: relative; color: #fff; }
+.cell.free { background: var(--n); font: 400 clamp(12px, 3.6vw, 15px)/1.05 'Bowlby One'; text-align: center; color: var(--ground); }
+@keyframes dab { from { transform: scale(.4); opacity: 0; } }
+.code { display: flex; justify-content: space-between; align-items: center; color: #6b645b; font: 700 13px Figtree; padding: 10px 4px 2px; }
+.code b { font: 400 18px 'Bowlby One'; letter-spacing: .12em; color: var(--ground); }
+.hint { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+.bingo-btn { width: 100%; margin-top: 16px; padding: 18px; border-radius: 18px; color: #fff; font: 400 34px/1 'Bowlby One'; letter-spacing: .04em; background: linear-gradient(90deg, var(--b), var(--i) 30%, var(--o) 70%, var(--n)); box-shadow: 0 6px 0 #00000055; }
+.bingo-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #00000055; }
+
+/* sheets */
+.overlay { position: fixed; inset: 0; background: rgba(10,8,5,.72); display: grid; align-items: end; z-index: 10; }
+.sheet { background: var(--panel); border-radius: 22px 22px 0 0; padding: 22px 18px max(22px, env(safe-area-inset-bottom)); max-width: 520px; width: 100%; margin: 0 auto; }
+.sheet h2 { font: 800 22px/1.2 Figtree; margin: 0 0 6px; }
+.sheet p { color: var(--muted); margin: 0 0 14px; }
+
+/* winner */
+.win { position: fixed; inset: 0; z-index: 20; background: var(--ground); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; overflow: auto; }
+.win .big { font: 400 clamp(56px, 20vw, 96px)/1 'Bowlby One'; animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
+.win .big span:nth-child(1) { color: var(--b); } .win .big span:nth-child(2) { color: var(--i); } .win .big span:nth-child(3) { color: var(--n); } .win .big span:nth-child(4) { color: var(--g); } .win .big span:nth-child(5) { color: var(--o); }
+.win .name { font: 800 26px Figtree; margin: 10px 0 2px; }
+.win .label { color: var(--muted); font-size: 14px; margin-top: 18px; }
+.win .wcode { font: 400 52px/1.1 'Bowlby One'; letter-spacing: .14em; color: var(--n); }
+.win .nums { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 22px; max-width: 420px; }
+.win .nums span { min-width: 40px; padding: 7px 6px; border-radius: 999px; background: #fff; color: var(--ground); font: 800 16px Figtree; }
+.win .btn { max-width: 320px; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #fff; color: var(--ground); padding: 10px 16px; border-radius: 999px; font-weight: 700; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Paso 1: nombre -->
+  <section id="join" class="join" hidden>
+    <div class="logo"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+    <h1>Recibe tu cartón</h1>
+    <p>Escribe tu nombre para que el operador sepa quién ganó.</p>
+    <form id="join-form" autocomplete="off">
+      <input class="input" id="name" maxlength="30" placeholder="Tu nombre" required>
+      <button class="btn" type="submit">Ver mi cartón</button>
+    </form>
+  </section>
+
+  <!-- Paso 2: cartón -->
+  <section id="play" hidden>
+    <div class="top">
+      <button class="menu-btn" id="menu-btn" aria-label="Opciones">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="logo"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+      <div class="who"><b id="who-name"></b>Jugador</div>
+    </div>
+    <div class="card">
+      <div class="grid" id="grid"></div>
+      <div class="code"><span>Código del cartón</span><b id="code"></b></div>
+    </div>
+    <p class="hint">Toca un número cuando lo canten para marcarlo. Tócalo otra vez para desmarcar.</p>
+    <button class="bingo-btn" id="bingo-btn">¡BINGO!</button>
+  </section>
+</div>
+
+<!-- Opciones -->
+<div class="overlay" id="menu" hidden>
+  <div class="sheet">
+    <h2>Opciones</h2>
+    <p>Tu cartón se guarda en este celular.</p>
+    <button class="btn ghost" id="clear-marks">Borrar marcas (juego nuevo)</button>
+    <button class="btn ghost" id="new-card">Pedir otro cartón</button>
+    <button class="btn" id="menu-close">Cerrar</button>
+  </div>
+</div>
+
+<!-- Confirmar bingo -->
+<div class="overlay" id="confirm" hidden>
+  <div class="sheet">
+    <h2>¿Cantar bingo?</h2>
+    <p id="confirm-text"></p>
+    <button class="btn" id="confirm-yes">¡Sí, BINGO!</button>
+    <button class="btn ghost" id="confirm-no">Todavía no</button>
+  </div>
+</div>
+
+<!-- Pantalla de ganador -->
+<div class="win" id="win" hidden>
+  <div class="big" aria-label="¡BINGO!"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+  <div class="name" id="win-name"></div>
+  <div class="label" style="color:var(--text);font-weight:700">Muéstrale esta pantalla al operador</div>
+  <div class="label" style="margin-top:14px">Código del cartón</div>
+  <div class="wcode" id="win-code"></div>
+  <div class="label">Números marcados</div>
+  <div class="nums" id="win-nums"></div>
+  <button class="btn ghost" id="win-back">Volver a mi cartón</button>
+</div>
+
+<script src="carton.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const KEY = 'bingo-dg-carton';
+const COLORS = ['var(--b)', 'var(--i)', 'var(--n)', 'var(--g)', 'var(--o)'];
+let state = load();
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
+}
+function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+function start(name) {
+  state = { name, code: Carton.newCode(), marked: [] };
+  save(); render();
+}
+
+function render() {
+  const has = !!state;
+  $('#join').hidden = has;
+  $('#play').hidden = !has;
+  if (!has) return;
+  $('#who-name').textContent = state.name;
+  $('#code').textContent = state.code;
+  const cols = Carton.cardFromCode(state.code);
+  const grid = $('#grid');
+  grid.innerHTML = '';
+  Carton.LETTERS.forEach((l, c) => {
+    const h = document.createElement('div');
+    h.className = 'head'; h.style.background = COLORS[c]; h.textContent = l;
+    if (c === 2) h.style.color = 'var(--ground)';
+    grid.appendChild(h);
+  });
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const n = cols[c][r];
+      const cell = document.createElement(n ? 'button' : 'div');
+      if (!n) { cell.className = 'cell free'; cell.textContent = 'LIBRE'; grid.appendChild(cell); continue; }
+      cell.className = 'cell' + (state.marked.includes(n) ? ' on' : '');
+      cell.style.setProperty('--dab', COLORS[c] === 'var(--n)' ? 'var(--o)' : COLORS[c]);
+      cell.innerHTML = `<span>${n}</span>`;
+      cell.setAttribute('aria-pressed', state.marked.includes(n));
+      cell.setAttribute('aria-label', `${Carton.LETTERS[c]} ${n}`);
+      cell.addEventListener('click', () => {
+        const on = state.marked.includes(n);
+        state.marked = on ? state.marked.filter((x) => x !== n) : [...state.marked, n];
+        cell.classList.toggle('on', !on);
+        cell.setAttribute('aria-pressed', !on);
+        vibrate(15); save();
+      });
+      grid.appendChild(cell);
+    }
+  }
+}
+
+$('#join-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#name').value.trim();
+  if (name) start(name);
+});
+
+$('#menu-btn').addEventListener('click', () => { $('#menu').hidden = false; });
+$('#menu-close').addEventListener('click', () => { $('#menu').hidden = true; });
+$('#menu').addEventListener('click', (e) => { if (e.target.id === 'menu') $('#menu').hidden = true; });
+$('#clear-marks').addEventListener('click', () => {
+  if (!confirm('¿Borrar todas las marcas de tu cartón?')) return;
+  state.marked = []; save(); render(); $('#menu').hidden = true; toast('Marcas borradas');
+});
+$('#new-card').addEventListener('click', () => {
+  if (!confirm('¿Pedir otro cartón? El cartón actual se pierde.')) return;
+  start(state.name); $('#menu').hidden = true; toast('Nuevo cartón listo');
+});
+
+$('#bingo-btn').addEventListener('click', () => {
+  const n = state.marked.length;
+  $('#confirm-text').textContent = n
+    ? `Tienes ${n} ${n === 1 ? 'número marcado' : 'números marcados'}. El operador revisará tu cartón.`
+    : 'Aún no has marcado ningún número.';
+  $('#confirm').hidden = false;
+});
+$('#confirm-no').addEventListener('click', () => { $('#confirm').hidden = true; });
+$('#confirm-yes').addEventListener('click', () => {
+  $('#confirm').hidden = true;
+  $('#win-name').textContent = state.name;
+  $('#win-code').textContent = state.code;
+  $('#win-nums').innerHTML = [...state.marked].sort((a, b) => a - b)
+    .map((n) => `<span>${Carton.LETTERS[Math.floor((n - 1) / 15)]} ${n}</span>`).join('') || '<span>—</span>';
+  $('#win').hidden = false;
+  vibrate([80, 60, 80, 60, 200]);
+});
+$('#win-back').addEventListener('click', () => { $('#win').hidden = true; });
+
+render();
+</script>
+</body>
+</html>
