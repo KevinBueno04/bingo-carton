@@ -61,6 +61,11 @@ button { font: inherit; cursor: pointer; border: 0; }
 .sheet { background: var(--panel); border-radius: 22px 22px 0 0; padding: 22px 18px max(22px, env(safe-area-inset-bottom)); max-width: 520px; width: 100%; margin: 0 auto; }
 .sheet h2 { font: 800 22px/1.2 Figtree; margin: 0 0 6px; }
 .sheet p { color: var(--muted); margin: 0 0 14px; }
+/* "¿Cantar bingo?" in the middle of the screen, big, so nobody misses it */
+.overlay.center { align-items: center; padding: 20px; background: rgba(10,8,5,.82); }
+.overlay.center .sheet { border-radius: 24px; padding: 26px 20px 20px; text-align: center; border: 3px solid var(--n); box-shadow: 0 24px 60px #000a; animation: pop .35s cubic-bezier(.2,1.4,.4,1); }
+.overlay.center .sheet h2 { font: 400 clamp(30px, 9vw, 40px)/1.05 'Bowlby One'; color: var(--n); margin-bottom: 10px; }
+.overlay.center .sheet p { font-size: 16px; color: var(--text); }
 
 /* winner */
 .win { position: fixed; inset: 0; z-index: 20; background: var(--ground); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; overflow: auto; }
@@ -141,9 +146,9 @@ button { font: inherit; cursor: pointer; border: 0; }
   </div>
 </div>
 <!-- Confirmar bingo -->
-<div class="overlay" id="confirm" hidden>
+<div class="overlay center" id="confirm" hidden role="alertdialog" aria-labelledby="confirm-title">
   <div class="sheet">
-    <h2>¿Cantar bingo?</h2>
+    <h2 id="confirm-title">¿Cantar bingo?</h2>
     <p id="confirm-text"></p>
     <button class="btn" id="confirm-yes">¡Sí, BINGO!</button>
     <button class="btn ghost" id="confirm-no">Todavía no</button>
