@@ -34,6 +34,8 @@ button { font: inherit; cursor: pointer; border: 0; }
 .join p { color: var(--muted); margin: 0 0 24px; }
 .input { width: 100%; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 700 18px Figtree; text-align: center; outline: none; }
 .input:focus { border-color: var(--n); }
+.input + .input:not([hidden]) { margin-top: 10px; }
+.input#cedula { font-size: 22px; letter-spacing: .06em; }
 .btn { width: 100%; padding: 16px; border-radius: 14px; background: var(--n); color: var(--ground); font: 800 18px Figtree; margin-top: 12px; }
 .btn.ghost { background: var(--panel); color: var(--text); border: 1px solid var(--line); font-weight: 700; }
 
@@ -98,9 +100,10 @@ button { font: inherit; cursor: pointer; border: 0; }
   <section id="join" class="join" hidden>
     <div class="logo"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
     <h1>Recibe tu cartón</h1>
-    <p>Escribe tu nombre para que el operador sepa quién ganó.</p>
+    <p id="join-sub">Escribe tu nombre para que el operador sepa quién ganó.</p>
     <form id="join-form" autocomplete="off">
-      <input class="input" id="name" maxlength="30" placeholder="Tu nombre" required>
+      <input class="input" id="cedula" maxlength="15" placeholder="Tu número de cédula" inputmode="numeric" pattern="[0-9 .]*" aria-label="Número de cédula" hidden>
+      <input class="input" id="name" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre" required>
       <button class="btn" type="submit" id="join-btn">Ver mi cartón</button>
     </form>
     <p class="join-error" id="join-error" role="alert"></p>
@@ -237,7 +240,7 @@ async function refreshRoom() {
       try { roomLogo = await rpc('bingo_room_logo', { p_code: ROOM }); } catch { /* without logo: LIBRE */ }
     }
     renderRoom();
-    if (state) render();
+    if (state) render(); else renderJoin();
   } catch { /* sin señal por un momento */ }
 }
 function renderRoom() {
@@ -321,6 +324,49 @@ async function renew(change) {
 }
 $('#renew-keep').addEventListener('click', () => renew(false));
 $('#renew-change').addEventListener('click', () => renew(true));
+// The join form asks for the cédula in games by cédula (and the name only when the list has none).
+let askName = false;
+const byId = () => !!(ROOM && roomInfo && roomInfo.by_id);
+function renderJoin() {
+  const id = byId();
+  $('#cedula').hidden = !id;
+  $('#cedula').required = id;
+  $('#name').hidden = id && !askName;
+  $('#name').required = !$('#name').hidden;
+  $('#join-sub').textContent = !id
+    ? 'Escribe tu nombre para que el operador sepa quién ganó.'
+    : askName ? 'Escribe también tu nombre para que el operador sepa quién ganó.' : 'Escribe tu número de cédula, el mismo con el que compraste.';
+}
+const ID_ERRORS = {
+  unknown: 'Esa cédula no está en la lista de esta partida. Revisa el número o habla con el operador.',
+  other: 'Este celular ya tiene un cartón con otra cédula.',
+  closed: 'Esta partida ya terminó o no existe. Escanea otra vez el código de la pantalla.',
+  invalid: 'Escribe el número de cédula sin puntos ni espacios.',
+};
+// Cédula: the server gives one of the cards that cédula bought; the same phone gets the same card back.
+async function startById(cedula, name) {
+  const err = $('#join-error');
+  err.textContent = '';
+  const btn = $('#join-btn');
+  btn.disabled = true;
+  try {
+    const r = await rpc('bingo_join_id', { p_code: ROOM, p_cedula: cedula, p_name: name || '', p_device: DEVICE });
+    if (r.error === 'name') { askName = true; renderJoin(); $('#name').focus(); return false; }
+    if (r.error === 'used') { err.textContent = `Esa cédula ya recibió ${r.cards === 1 ? 'su cartón' : `sus ${r.cards} cartones`}.`; return false; }
+    if (r.error === 'not_by_id') { roomInfo.by_id = false; renderJoin(); return false; }
+    if (r.error || !r.code) { err.textContent = ID_ERRORS[r.error] || 'No se pudo entregar el cartón. Intenta de nuevo.'; return false; }
+    state = { name: r.name || name, cedula, code: r.code, marked: [], room: ROOM, round: roomInfo ? roomInfo.round : null, renewed: roomInfo ? roomInfo.round : null };
+    save(); render();
+    if (r.left > 0) toast(`Te ${r.left === 1 ? 'queda 1 cartón' : `quedan ${r.left} cartones`} para otro celular`);
+    return true;
+  } catch {
+    err.textContent = 'Sin conexión. Revisa tu internet e intenta de nuevo.';
+    return false;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // Gets a card: from the server in games with a limit (unique codes, one per phone),
 // made here for games of older versions and when there is no game code.
 async function start(name) {
@@ -334,6 +380,7 @@ async function start(name) {
       const r = await rpc('bingo_join', { p_code: ROOM, p_name: name, p_device: DEVICE });
       if (r.error === 'full') { err.textContent = `Ya se entregaron los ${r.max} cartones de esta partida.`; return false; }
       if (r.error === 'closed') { err.textContent = 'Esta partida ya terminó o no existe. Escanea otra vez el código de la pantalla.'; return false; }
+      if (r.error === 'by_id') { if (roomInfo) roomInfo.by_id = true; renderJoin(); return false; }
       if (r.error) { err.textContent = 'No se pudo entregar el cartón. Intenta de nuevo.'; return false; }
       code = r.legacy ? Carton.newCode() : r.code;
     } catch {
@@ -352,7 +399,7 @@ function render() {
   const has = !!state;
   $('#join').hidden = has;
   $('#play').hidden = !has;
-  if (!has) return;
+  if (!has) { renderJoin(); return; }
   $('#who-name').textContent = state.name;
   $('#code').textContent = state.code;
   const cols = Carton.cardFromCode(state.code);
@@ -393,7 +440,11 @@ function render() {
 $('#join-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('#name').value.trim();
-  if (name) start(name);
+  if (byId()) {
+    const cedula = $('#cedula').value.replace(/[^0-9]/g, '');
+    if (cedula.length < 4) { $('#join-error').textContent = ID_ERRORS.invalid; return; }
+    startById(cedula, name);
+  } else if (name) start(name);
 });
 
 $('#menu-btn').addEventListener('click', () => {
@@ -438,12 +489,15 @@ $('#win-back').addEventListener('click', () => { $('#win').hidden = true; clearT
 // A new game code (new QR) gives a new card; the name stays.
 (async function boot() {
   if (ROOM && state && state.room !== ROOM) {
-    const name = state.name;
+    const { name, cedula } = state;
     state = null;
     render();
     $('#name').value = name;
+    if (cedula) $('#cedula').value = cedula;
     await refreshRoom();
-    await start(name); // if there are no cards left, the name form shows why
+    // by cédula, the player confirms the number first; by name the card comes right away
+    // (if there are no cards left, the form shows why)
+    if (!byId()) await start(name);
   } else {
     render();
     if (ROOM) await refreshRoom();
