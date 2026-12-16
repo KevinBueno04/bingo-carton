@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15110C">
-<title>Mi cartón · Bingo DataGlobal</title>
+<title>Mi cartón · Bingos Siete</title>
 <style>
 @font-face { font-family: 'Bowlby One'; src: url('fonts/bowlby-one-latin-400-normal.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Figtree'; font-weight: 500; src: url('fonts/figtree-latin-500-normal.woff2') format('woff2'); font-display: swap; }
@@ -191,7 +191,15 @@ function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 // ---- live game (the QR on the big screen carries ?s=<game code>) ----
 const SUPABASE_URL = 'https://klrzwduwjvgoscitaqzl.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtscnp3ZHV3anZnb3NjaXRhcXpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MTY0NTUsImV4cCI6MjEwOTI5MjQ1NX0.RrE7ywGhW5N-bx0H6ALXbmRl42ObgX8rB9Ux6SOQOcs';
-const ROOM = (new URLSearchParams(location.search).get('s') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || null;
+// Without the code in the address (the phone reopened the page from its history or a shortcut),
+// the player goes back to the game of the card already on this phone, and the address gets it again.
+const ROOM = (() => {
+  const fromUrl = (new URLSearchParams(location.search).get('s') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (fromUrl) return fromUrl;
+  const saved = state && state.room ? String(state.room).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : '';
+  if (saved) { try { history.replaceState(null, '', `${location.pathname}?s=${saved}`); } catch { /* ignore */ } }
+  return saved || null;
+})();
 let roomInfo = null;
 let statusTimer = null;
 let roomLogo = null;
@@ -503,6 +511,8 @@ $('#win-back').addEventListener('click', () => { $('#win').hidden = true; clearT
     if (ROOM) await refreshRoom();
   }
   if (ROOM) setInterval(refreshRoom, 12000);
+  // back from WhatsApp or another app: catch up with the game right away
+  if (ROOM) document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRoom(); });
 })();
 </script>
 </body>
